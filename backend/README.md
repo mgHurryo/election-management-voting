@@ -132,13 +132,18 @@ whose name ends in `_test`. The fixture creates and removes only its eight table
 
 ```powershell
 $env:TEST_MYSQL_URL = 'mysql+pymysql://test_user:<URL-encoded-password>@127.0.0.1:3306/election_test?charset=utf8mb4'
+$env:TEST_MYSQL_ADMIN_URL = 'mysql+pymysql://root:<URL-encoded-password>@127.0.0.1:3306/election_test?charset=utf8mb4'
 uv run pytest -m mysql
 ```
 
-Without this variable, MySQL tests are skipped, not reported as verified.
+Without `TEST_MYSQL_URL`, MySQL tests are skipped, not reported as verified. The
+wildcard bootstrap regression also requires `TEST_MYSQL_ADMIN_URL` for the same
+loopback `_test` database. It creates and removes only a uniquely named test
+account, then verifies the account host and database grants; it does not change
+the database tables.
 The suite includes MySQL concurrency scenarios for roster add/remove and candidate
 edits versus opening, a vote racing with election close, and concurrent vote submissions,
-in addition to identity, schema and foreign-key checks.
+in addition to identity, schema, foreign-key, and wildcard bootstrap checks.
 The backend CI provisions its own MySQL service and runs these tests in addition
 to lint, build and the full suite. No existing repository checks are disabled.
 The locked Starlette version currently emits an httpx TestClient deprecation

@@ -92,11 +92,14 @@ DDL 快照核对八张 MySQL 表及索引与框架实施前 `1153335` 提交一�
 
 ```powershell
 $env:TEST_MYSQL_URL = 'mysql+pymysql://test_user:<URL编码后的密码>@127.0.0.1:3306/election_test?charset=utf8mb4'
+$env:TEST_MYSQL_ADMIN_URL = 'mysql+pymysql://root:<URL编码后的密码>@127.0.0.1:3306/election_test?charset=utf8mb4'
 uv run pytest -m mysql
 ```
 
-未设置时 MySQL 测试明确跳过，不算验证成功。除身份、Schema 和外键验证外，测试还包括名册新增 / 删除
-与开启状态写入的并发场景、候选人修改与开启的并发场景、投票与关闭竞态以及并发投票。CI 使用独立 MySQL 服务执行完整测试、
+未设置 `TEST_MYSQL_URL` 时 MySQL 测试会明确跳过，不算验证成功。通配主机 bootstrap 回归还需要设置
+`TEST_MYSQL_ADMIN_URL`，并指向同一个 loopback `_test` 数据库。该用例只创建和删除一个随机测试账号，
+核对账号主机和数据库授权，不修改数据库表。除身份、Schema 和外键验证外，测试还包括名册新增 / 删除
+与开启状态写入的并发场景、候选人修改与开启的并发场景、投票与关闭竞态、并发投票及通配主机 bootstrap。CI 使用独立 MySQL 服务执行完整测试、
 lint 和构建，不关闭原有检查。当前锁定 Starlette 的 TestClient 对 httpx 发出弃用警告，
 保留该提示，不屏蔽或误报为测试失败。
 
