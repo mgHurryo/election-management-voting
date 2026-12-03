@@ -2,7 +2,7 @@
 
 React + TypeScript + Vite frontend scaffold for the election management and voting system.
 
-**Scope:** the shared frontend foundation, login, election list/detail, election creation and draft editing, candidate management, in-page ballot, voter-roll management, and results/publication UI are implemented. The list uses the existing `api.elections` wrapper, server-side status filtering and pagination (20 per page), localized times, admin-only create navigation, and loading/empty/error/retry states. There are no fake login accounts or demo rows in normal routes. API wrappers target the **draft** contract in `../API.md`; complete live integration, including ballot submission and result publication, is not verified. See [Frontend design constraints](../docs/frontend/FRONTEND_CONSTRAINTS.md) for the visual direction and [FE07 progress and branch audit](../docs/frontend/FE07_PROGRESS.md) for implementation coverage and backend handoff.
+**Scope:** the shared frontend foundation, login, election list/detail, election creation and draft editing, candidate management, in-page ballot, voter-roll management, and results/publication UI are implemented. The list uses the shared API client, server-side status filtering and pagination (20 per page), localized times, admin-only create navigation, and loading/empty/error/retry states. There are no fake login accounts or demo rows in normal routes. API wrappers follow the v0.1 contract in `../API.md`, and the backend registers the corresponding operations. A complete authenticated browser journey against seeded live data still needs separate verification. See [Frontend design constraints](../docs/frontend/FRONTEND_CONSTRAINTS.md) and [FE07 progress and branch audit](../docs/frontend/FE07_PROGRESS.md).
 
 ## Quick start
 
@@ -77,27 +77,23 @@ The result route reads counts only after CLOSED, provides ADMIN preview/publicat
 - Permission, eligibility, quota, time window and anonymity enforcement remain backend responsibilities.
 - Production should use HTTPS and a same-origin `/api/v1` reverse proxy. Configure the static host to return `index.html` for non-API client routes. `vite preview` is only for local build checks, not a production server.
 
-## Verification and remaining implementation
+## Verification and integration status
 
 The All filter uses one unfiltered server-paginated request and includes every visible election state. Open, Draft, and Closed filters use the existing status query. Closed elections remain reachable through Details, with the results entry shown according to publication state and role.
 
 Election list tests use mocked API responses and cover authentication redirects, role-based create navigation, detail links with BIGINT string IDs, pagination/filter reset, failure versus empty results, manual retry, and stale response handling. These are not live backend integration tests.
 
-`npm run test:design-reference` opens the standalone design HTML in headless Chromium at 1280, 768, 390, and 320px. It checks horizontal overflow and election-row reading order, and writes screenshots to the ignored `test-results/design-reference/` directory. This verifies the reference layout, not application implementation or backend integration.
+`npm run test:design-reference` opens the standalone design HTML in headless Chromium at 1280, 768, 390, and 320px. It checks horizontal overflow and election-row reading order, and writes screenshots to the ignored `test-results/design-reference/` directory. On Linux machines with a preinstalled browser, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its executable path. If local `file:` navigation is restricted, serve `docs/design/mockups/` over localhost and set `DESIGN_REFERENCE_URL` to that page. This verifies the reference layout, not application implementation or backend integration.
 
-The voter roll and results destinations use the existing typed API wrappers. Intercepted browser tests cover the new workflows at 1280, 768, 390 and 320px alongside existing flows. Real vote submission requires backend ballot/participation/vote routes; real publication requires a compatible results service. Reconcile draft API changes and verify live behavior independently as backend work lands.
+The same `PLAYWRIGHT_CHROMIUM_EXECUTABLE` variable can point the Playwright end-to-end suite at a preinstalled Chromium binary; without it, Playwright uses its downloaded browser.
+
+The voter roll and results destinations use the existing typed API wrappers. Intercepted browser tests cover these workflows at 1280, 768, 390 and 320px alongside existing flows. The backend implements ballot/participation/vote and result/publication routes, but mocked browser tests do not establish that the UI and a configured live backend work together end to end. Verify that journey with a prepared development account and database when making cross-application changes.
 
 ## Local election list preview
 
-**Historical FE-04 notes:** the current route tree does not register the `/__preview` routes described below. Use the intercepted Playwright tests for deterministic local UI verification; these older preview instructions describe a previous branch snapshot.
-
-With npm run dev, open /__preview/elections on the printed local origin.
-This development-only route reuses the real list view with clearly labeled fictional
-elections, no login, and three rows per preview page. Filtering and pagination work
-locally; detail links open the corresponding development-only detail preview. The create link opens its own development preview. Other unfinished business links only display an explanation; they do not write data.
-It does not set a token or change the real auth guards. Normal shell navigation still
-opens real routes, which require authentication. Production builds omit the preview route
-and its example module. Real /elections continues to use the backend and 20 rows per page.
+The current route tree does not register `/__preview` routes. Use the intercepted
+Playwright tests for deterministic UI checks; they mock API responses and do not write
+data. Normal election routes require authentication and call the configured backend.
 
 ## Election detail and candidate profiles
 
@@ -118,14 +114,9 @@ elections, users can select a candidate, review the selection, and confirm the
 one-way ballot in the detail page. Closed users only see result navigation after
 publication. Status writes run once per explicit confirmation and refresh server
 state; failures offer a read refresh, not automatic write retries. Candidate
-management, ballot UI and result/publication UI are implemented. Real submission
-and publication still require compatible backend routes and separate live verification.
-
-During npm run dev, /__preview/elections/:id shares this same detail view and shows
-three explicitly fictional profiles in the administrator view. Return navigation
-works; state confirmations and unfinished links only show a preview explanation.
-No credentials are created and no real election reads/writes are sent by the preview.
-The example module and preview routes are absent from production bundles.
+management, ballot UI and result/publication UI are implemented. The corresponding
+backend routes exist; a complete authenticated live-browser workflow still needs
+separate verification.
 
 The frontend screens use the current API wrappers, but mocked tests and local
 previews do not establish that the real election APIs are ready. Live backend
@@ -140,13 +131,12 @@ Passwords/accounts/candidates are not created here. Successful creation navigate
 to the returned election ID. Failed submissions preserve inputs; uncertain results
 block another write until explicit review of the election list. No automatic retries.
 
-Development /__preview/elections/new shares the same form, performs local validation
-and shows a clearly labeled simulated result without calling the API or saving data.
-It is reachable via the preview list's create link and is excluded from production.
+There is no development-only create preview route in the current route tree. The
+authenticated form submits to the backend; intercepted browser tests use mocked responses.
 
 See [A frontend delivery and teammate handoff (Chinese)](HANDOFF_CN.md) for page boundaries, route parameters,
-existing API helpers and reusable components. This is a working handoff document;
-live integration and the other business modules remain pending.
+existing API helpers and reusable components. That handoff records earlier milestones;
+the [FE07 progress report](../docs/frontend/FE07_PROGRESS.md) is the current implementation audit.
 
 ## Draft election editing
 
@@ -158,8 +148,6 @@ uses browser local time, retains seconds and compares instants before including
 time fields. Save success returns to detail; errors preserve inputs. A state conflict
 or uncertain write blocks saving until explicit reload of authoritative data.
 
-Development /__preview/elections/1001/edit reuses the same form with fictional data
-and a simulated patch summary only. Details link to it; simulated edits do not
-persist or alter the list/detail fixtures. The production build excludes this route.
-The list/detail/create/edit UI is implemented, not live-integration verified.
+There is no development-only edit preview route in the current route tree. The
+authenticated edit form calls the backend; intercepted browser tests mock the responses.
 See HANDOFF_CN.md for teammate boundaries and remaining work.

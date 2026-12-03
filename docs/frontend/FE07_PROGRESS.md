@@ -1,6 +1,14 @@
 # Frontend completion and remote branch audit
 
-Audit date: 2026-10-20, Asia/Hong_Kong. Remote snapshot: `origin/master` at `420c907` after `git fetch origin --prune`. This report describes committed remote code at that snapshot; concurrent local backend work is independently owned and is not included in this frontend assessment.
+## Current system status (2026-12-03)
+
+The audit below records a historical frontend snapshot from 2026-10-20. Since then, the backend has implemented the v0.1 identity, election, candidate, roster, voting, and results operations. The current frontend includes voter-roll and result/publication screens; its API client targets those backend routes. A complete authenticated browser journey against seeded live data remains unverified.
+
+Current local checks: frontend unit suite 177 passed; Playwright browser suite 32 passed; design reference checks passed at 1280, 768, 390, and 320px. The complete backend suite passed all 260 tests against MySQL 8.4, with 98% coverage and one existing Starlette/httpx deprecation warning. The frontend browser suite intercepts API calls, so it does not establish live end-to-end data integration. See [backend setup and test scope](../../backend/README.md).
+
+## Historical audit (2026-10-20)
+
+Remote snapshot at that audit: `origin/master` at `420c907` after `git fetch origin --prune`. The remaining sections describe that snapshot and do not include later backend or frontend work.
 
 ## Findings and implementation choice
 

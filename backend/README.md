@@ -41,6 +41,7 @@ operations of API v0.1 are registered.
 | `POST /api/v1/elections/{id}/votes` | Eligible USER; one anonymous ballot (ADR-007) | Implemented |
 | `GET /api/v1/elections/{id}/results` | ADMIN preview; USER after publication | Implemented |
 | `POST /api/v1/elections/{id}/results/publish` | ADMIN; CLOSED only, server-computed | Implemented |
+| `GET /api/v1/users/eligible-voters` | ADMIN; paginated ACTIVE USER options | Implemented |
 
 Health routes are operational additions **outside `/api/v1`**. Readiness reports
 connectivity, not schema compatibility, migrations or voting readiness. An
@@ -105,9 +106,8 @@ Use `/docs` or `/openapi.json` in development. With `APP_ENV=production`, both a
 disabled. Liveness and docs can start without connecting to MySQL; readiness,
 identity, election, candidate and voter-roster APIs need the database. Stop the
 process with Ctrl+C. Do not enable SQL echo, request-body/token logging or proxy
-query logging for authentication/voting.
-Use TLS and deployment-level login rate limiting before any public deployment;
-rate limiting and browser token handling are not implemented by this backend slice.
+query logging for authentication/voting. Use TLS and deployment-level login rate
+limiting before any public deployment; rate limiting is outside this backend.
 
 ## Tests, lint and build
 
@@ -118,11 +118,13 @@ uv run pytest --cov=app --cov-report=term-missing
 uv build
 ```
 
-Fast identity integration tests use SQLite only for the `users` table; election
-and roster API tests use SQLite with the full schema. MySQL-specific tests exercise
-row-lock behavior; they do **not** establish voting concurrency or anonymous storage.
-A checked-in DDL snapshot verifies that the eight MySQL tables/indexes remain
-identical to the original bootstrap schema at commit `1153335`.
+Fast API and service tests use SQLite, including identity, election, roster,
+voting, and results workflows. The opt-in MySQL suite verifies the eight-table
+schema, identity round trip, foreign-key rollback, election-row locking, close
+versus in-flight vote serialization, and concurrent single-ballot enforcement.
+These targeted checks do not prove anonymity against database operators or replace
+security review. A checked-in DDL snapshot verifies the eight MySQL tables/indexes
+remain identical to the original bootstrap schema at commit `1153335`.
 
 For actual MySQL integration, explicitly supply an **empty, disposable** database
 whose name ends in `_test`. The fixture creates and removes only its eight tables:
@@ -140,7 +142,7 @@ to lint, build and the full suite. No existing repository checks are disabled.
 The locked Starlette version currently emits an httpx TestClient deprecation
 warning; it is visible rather than suppressed and does not fail the tests.
 
-## Code map and remaining slices
+## Code map and implementation boundaries
 
 ```text
 app/
@@ -154,21 +156,17 @@ app/
   core/                    settings, JWT/password helpers and composition root
 ```
 
-| Remaining module | Routes / service / repository responsibilities |
-| --- | --- |
-| Voting | Ballot/participation, locks, time/quota checks, anonymous atomic writes |
-| Results | CLOSED tally, publication visibility, tie/zero-vote policy |
+The API also exposes `GET /api/v1/users/eligible-voters` for ADMIN election setup.
+It returns paginated IDs and display names for ACTIVE USER accounts; election
+creation revalidates the selected IDs and creates the initial roster atomically.
+The frontend's other account administration, registration, refresh-token, and
+audit-query capabilities remain outside v0.1. Database-reserved multi-vote quotas
+and non-forced anonymity modes are not enabled.
 
-Election creation may use `GET /api/v1/users/eligible-voters` (ADMIN only) to select from
-existing ACTIVE USER accounts. The response contains only each account's ID and display name,
-is paginated, and does not expose participation or ballot data. The create request still
-revalidates every selected ID and atomically creates the election and its voter roll.
-
-Add remaining modules' schemas, service and repository before registering routes in
-`app/api/router.py`. Tests guard against API database access and service HTTP imports.
-Keep transactions inside services, especially participation + ballot + choice.
-Implement MySQL row-lock/concurrency tests before accepting voting correctness.
-Do not enable reserved anonymity modes or multi-vote quotas from the DB schema.
+All v0.1 API operations are registered. A passing mock-based frontend suite or
+backend test suite does not by itself prove a complete live browser journey; use
+seeded development data to verify that integration when making changes across both
+applications.
 
 ADR-009 already resolves bcrypt, default token lifetime and password policy;
 API.md D-08's older wording is not a reason to invent alternatives. Other draft
