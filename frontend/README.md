@@ -27,17 +27,17 @@ Never put a secret in a `VITE_*` variable: Vite exposes those values to browser 
 
 ## Routes
 
-| Route | Access | Purpose |
-| --- | --- | --- |
-| `/login` | Public | Sign in with a backend account |
-| `/elections` | Authenticated | Browse visible elections |
-| `/elections/:id` | Authenticated | View details, candidates, or the eligible ballot |
-| `/elections/new`, `/elections/:id/edit` | ADMIN | Create an election or edit a draft |
-| `/elections/:id/candidates` | ADMIN | Manage draft candidates |
-| `/elections/:id/voters` | ADMIN | Manage a draft voter roll or review its locked state |
-| `/elections/:id/vote` | Authenticated (legacy route) | Redirects to election detail, where an eligible voter can review the ballot |
-| `/elections/:id/results` | Authenticated | Admin preview/publication or published voter results |
-| `/forbidden` | Public | Explain an access denial |
+| Route                                   | Access                       | Purpose                                                                     |
+| --------------------------------------- | ---------------------------- | --------------------------------------------------------------------------- |
+| `/login`                                | Public                       | Sign in with a backend account                                              |
+| `/elections`                            | Authenticated                | Browse visible elections                                                    |
+| `/elections/:id`                        | Authenticated                | View details, candidates, or the eligible ballot                            |
+| `/elections/new`, `/elections/:id/edit` | ADMIN                        | Create an election or edit a draft                                          |
+| `/elections/:id/candidates`             | ADMIN                        | Manage draft candidates                                                     |
+| `/elections/:id/voters`                 | ADMIN                        | Manage a draft voter roll or review its locked state                        |
+| `/elections/:id/vote`                   | Authenticated (legacy route) | Redirects to election detail, where an eligible voter can review the ballot |
+| `/elections/:id/results`                | Authenticated                | Admin preview/publication or published voter results                        |
+| `/forbidden`                            | Public                       | Explain an access denial                                                    |
 
 Route guards improve navigation but do not grant access. The backend remains authoritative for identity, role, eligibility, lifecycle state, one-person-one-vote, and result publication visibility.
 

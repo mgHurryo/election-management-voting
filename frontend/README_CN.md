@@ -17,7 +17,7 @@
 ```powershell
 cd frontend
 npm ci
-Copy-Item .env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -27,17 +27,17 @@ npm run dev
 
 ## 路由
 
-| 路由 | 权限 | 用途 |
-| --- | --- | --- |
-| `/login` | 公开 | 使用后端账号登录 |
-| `/elections` | 已认证 | 浏览当前账号可见的选举 |
-| `/elections/:id` | 已认证 | 查看详情、候选人或本人合资格的选票 |
-| `/elections/new`、`/elections/:id/edit` | ADMIN | 创建选举或编辑草稿 |
-| `/elections/:id/candidates` | ADMIN | 管理草稿候选人 |
-| `/elections/:id/voters` | ADMIN | 管理草稿名册或查看已锁定的名册 |
-| `/elections/:id/vote` | 已认证（旧路由） | 跳转至选举详情页，由合资格选民查看选票 |
-| `/elections/:id/results` | 已认证 | 管理员预览/发布，选民查看已发布结果 |
-| `/forbidden` | 公开 | 说明访问被拒 |
+| 路由                                    | 权限             | 用途                                   |
+| --------------------------------------- | ---------------- | -------------------------------------- |
+| `/login`                                | 公开             | 使用后端账号登录                       |
+| `/elections`                            | 已认证           | 浏览当前账号可见的选举                 |
+| `/elections/:id`                        | 已认证           | 查看详情、候选人或本人合资格的选票     |
+| `/elections/new`、`/elections/:id/edit` | ADMIN            | 创建选举或编辑草稿                     |
+| `/elections/:id/candidates`             | ADMIN            | 管理草稿候选人                         |
+| `/elections/:id/voters`                 | ADMIN            | 管理草稿名册或查看已锁定的名册         |
+| `/elections/:id/vote`                   | 已认证（旧路由） | 跳转至选举详情页，由合资格选民查看选票 |
+| `/elections/:id/results`                | 已认证           | 管理员预览/发布，选民查看已发布结果    |
+| `/forbidden`                            | 公开             | 说明访问被拒                           |
 
 路由保护只改善页面导航，不负责授予权限。身份、角色、资格、选举状态、一人一票和结果发布权限均以服务端校验为准。
 
