@@ -1,5 +1,7 @@
 # Frontend Design and Product Constraints
 
+English / [简体中文](FRONTEND_CONSTRAINTS_CN.md)
+
 This document records the current product and design decisions for the election frontend. It is a concise implementation contract, not a replacement for the API contract or backend authorization rules.
 
 ## Decision Order
@@ -8,12 +10,12 @@ When sources disagree, apply them in this order:
 
 1. The user's latest explicit decision.
 2. This document, updated through reviewed changes.
-3. Future user-approved demo HTML and component library, once provided and reviewed.
+3. The project design reference in `docs/design/mockups/design-system.html`.
 4. Existing frontend implementation and earlier design material.
 
 The earlier design prompt is useful background, but later decisions supersede some of its assumptions. The product is organization-neutral rather than campus-only, and the active interface is English-only. Do not add a language switch or translation system until requested.
 
-The demo HTML and component library are still being prepared. Any available files are working drafts until the user confirms them; this change neither edits nor ignores those canonical project assets. When the user approves them, update this document to reflect the accepted decisions. The imported local skill and reference captures described by `.gitignore` are not canonical project assets.
+The canonical visual reference is `docs/design/mockups/design-system.html`, and the shared base tokens are implemented in `frontend/src/styles.css`. The standalone HTML illustrates direction but does not by itself verify the shipped interface or its behavior. Imported local skill files and copied captures excluded by `.gitignore` are not project design sources.
 
 ## Product and Audience
 
@@ -25,7 +27,7 @@ Keep voter and administrator tasks distinct. Voters use a focused, editorial lay
 
 The approved direction is an editorial hybrid of gazette typography and election-poster composition. Use typography, whitespace, alignment, and purposeful proportion to create identity. The interface should feel composed and current, serious without looking like a government portal, and expressive without obscuring the task.
 
-The approved target palette is listed below. These are proposed implementation tokens for the editorial redesign, also illustrated in `docs/design/mockups/design-system.html`; they are not tokens supplied by the application on this documentation branch.
+The approved palette is listed below and implemented as shared CSS tokens. The design reference illustrates their intended use.
 
 | Token         | Value     | Use                                       |
 | ------------- | --------- | ----------------------------------------- |
@@ -35,7 +37,7 @@ The approved target palette is listed below. These are proposed implementation t
 | `--verm`      | `#C9473A` | Primary action and selected state         |
 | `--verm-deep` | `#A8382D` | Text emphasis requiring stronger contrast |
 
-The application on this documentation branch still defines its earlier `--color-primary`, `--color-border`, and `--color-muted` tokens in `frontend/src/styles.css`. PR #28 separately proposes the editorial implementation. When implementing or merging that work, reconcile the target palette with the application tokens and preserve compatibility for existing consumers. The target display face is Source Serif 4 with serif fallbacks; interface and body text use the application's sans-serif stack. Keep tabular alignment for numeric dates and counts where it aids scanning. The standalone reference's CSS is illustrative and does not certify that these styles or behaviors have shipped.
+The shared tokens and Source Serif 4 display stack are defined in `frontend/src/styles.css`; page styles may extend them without redefining the design direction. Interface and body text use the application's sans-serif stack. Keep tabular alignment for numeric dates and counts where it aids scanning. The standalone reference's CSS is illustrative and does not certify accessibility or workflow behavior.
 
 Avoid corporate blue/green dashboard themes, purple-blue gradients, card-heavy page composition, decorative glass effects, generic analytics panels, and styling changes that only alter color or corner radius while leaving the wrong information hierarchy intact. Use framed surfaces only when they represent a real object such as a candidate item, ballot, or confirmation dialog.
 
@@ -89,6 +91,6 @@ Use intercepted API responses for deterministic UI tests. Report live backend in
 
 ## Local-Only Imported Materials
 
-The root `.gitignore` excludes the currently imported Impeccable skill package, its hook configuration, local review screenshots, and copied reference captures under `plan/design-references/`. These are local tooling/reference artifacts and are not project deliverables.
+The root `.gitignore` excludes imported local skill files, hook configuration, review screenshots, and copied reference captures under `plan/design-references/`. These are local tooling/reference artifacts and are not project deliverables.
 
-The ignore rules are intentionally path-specific. Future user-provided demo HTML, approved component-library files, and project-authored frontend specifications must remain eligible for version control in their chosen canonical project paths. Do not broaden the ignore rules to `docs/`, `docs/design/`, `frontend/`, or all HTML/CSS files.
+The ignore rules are intentionally path-specific. Project-authored design references and frontend specifications must remain eligible for version control in their canonical paths. Do not broaden ignore rules to `docs/`, `docs/design/`, `frontend/`, or all HTML/CSS files.

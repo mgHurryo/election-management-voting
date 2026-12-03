@@ -4,7 +4,7 @@ English / [简体中文](docs/future/FUTURE_CN.md)
 
 ---
 > Related requirements: SRS v0.1 ([English](REQUIREMENTS.md) / [中文](docs/requirements/REQUIREMENTS_CN.md))
-> Last updated: 2026-10-23
+> Last updated: 2026-12-03
 
 This file collects everything that is **not in the v0.1 MVP baseline**, in **three categories** — do not confuse them:
 
@@ -58,7 +58,7 @@ These are not built in this version but **are candidate future work** and may be
 
 | ID | Item | v0.1 status | To be defined |
 | --- | --- | --- | --- |
-| FW-10 | Tie handling | Only "highest vote count wins"; ties are not handled | How ties are handled (administrator-run re-vote or automatic resolution) and automatic advancement |
+| FW-10 | Re-vote or tie-break policy | v0.1 publishes tied top counts with no winner; it provides no re-vote or automated tie-break | Whether administrators can reopen/re-run a tied election and what governance/approval is required; automatic winner selection remains out of scope |
 | FW-11 | Quantitative performance metrics | No quantitative performance acceptance gate | Concurrent voters and response-time metrics for vote submission and counting, to be set after technical validation |
 | FW-12 | Other election end conditions | Only "voting end time" is an end condition | Other end conditions such as "close automatically once a target vote count is reached" |
 | FW-13 | Result visibility scope | Administrator publishes results; voters view published results | Finer per-role visibility policy |

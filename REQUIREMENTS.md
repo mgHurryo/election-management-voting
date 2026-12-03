@@ -4,7 +4,7 @@ English / [简体中文](docs/requirements/REQUIREMENTS_CN.md)
 
 ---
 > Document version: **SRS v0.1** (draft)
-> Last updated: 2026-09-26
+> Last updated: 2026-12-03
 > Scope: COMP3500SEF group project · Election Management and Voting System · first MVP
 > Future work and undecided items: see [Future Work](FUTURE.md)
 
@@ -112,7 +112,7 @@ The class president has taken sick leave, and a new class president must be elec
 - A user is logged in but not on this election's roll → the system refuses entry to voting and reports "not eligible".
 - A voter who has already voted tries to vote again → the system refuses, and the original ballot is not modified.
 - An attempt to vote before the start or after the end of voting → the system refuses.
-- A tie occurs → v0.1 does not handle it (see BR-08 and FW-10).
+- A tie occurs → v0.1 publishes the tied counts with no winner; a re-vote or tie-break is not provided (see BR-08 and FW-10).
 
 **Concurrent activities**
 Multiple voters may vote online at the same time without seeing each other's ballot content; the administrator must not view or modify any ballot that has been cast.
@@ -374,7 +374,7 @@ BR-04  No new ballot may be submitted after the election is closed.
 BR-05  Only the administrator may create or modify elections, candidates and rolls.
 BR-06  Only the administrator may open/close voting and publish the final result.
 BR-07  In the class president election, each voter selects at most one candidate (single choice).
-BR-08  The candidate with the most votes wins; v0.1 does not handle ties (tie handling is in FW-10).
+BR-08  The unique candidate with the most votes wins. If the highest count is tied, publish the counts with no winner; v0.1 provides no re-vote or tie-break (see FW-10).
 BR-09  Once cast, a ballot cannot be modified, withdrawn, or deleted by anyone.
 BR-10  No role may link a ballot to a voter's identity or trace it back; the system may record
        "whether a voter has voted" to enforce one-person-one-vote, but that state must not be linked
@@ -386,7 +386,7 @@ BR-12  The administrator controls the election state (open/close) but must not b
        the administrator may close the election early.
 ```
 
-> Note: rules such as multi-choice, weighting, tie handling and multi-round advancement all belong after the MVP (see [Future Work](FUTURE.md)). For now only the minimal rule "single choice + one person one vote + highest vote count wins" is fixed; the rest keep room for configuration but are not implemented.
+> Note: multi-choice, weighting and multi-round advancement are outside the MVP (see [Future Work](FUTURE.md)). In v0.1, a unique highest vote count produces a winner; tied top counts and zero-vote elections produce no winner, and their results may still be published. A re-vote or automated tie-break is not provided.
 
 ---
 
@@ -437,9 +437,9 @@ Then  the system rejects it and returns the corresponding not-open / already-end
 ### AC-06 Count and Publish Results
 
 ```text
-Given the election is closed and there are several valid ballots
+Given the election is closed and there are valid ballots (or all candidate counts are zero)
 When  the administrator triggers counting and publishes the result
-Then  each candidate's vote count is consistent with the valid ballots stored, and the candidate with the most votes is shown as the winner
+Then  each candidate's vote count is consistent with the valid ballots stored; a unique highest count has a winner, while tied or zero counts publish without a winner
 ```
 
 ### AC-07 Anonymity

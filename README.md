@@ -1,66 +1,31 @@
-# Election Management Voting System
+# Election Management and Voting System
 
 English / [简体中文](docs/README_CN.md)
 
-This is a group project developed for the **COMP 3500SEF** course.
+This is a **COMP 3500SEF** group project. It provides a React + TypeScript frontend and a FastAPI backend for managing elections, voter rolls, ballots, and published results.
 
-## Before Development
+## Try the project
 
-### Must
+Use the [local evaluation deployment guide](DEPLOYMENT.md) to prepare an isolated demo database, start both applications, sign in with the demo accounts, and follow the instructor review path. The guide is available in [English](DEPLOYMENT.md) and [简体中文](DEPLOYMENT_CN.md).
 
-- Read [RULES.md](RULES.md) before making any changes to the project.
-- Personal files and configurations, such as IDE settings, local environment files, and personal agent configurations, must be strictly excluded from the repository.
-- Do not commit secrets, credentials, API keys, tokens, passwords, or other sensitive information.
-- Make sure your changes follow the branch, commit, and pull request rules defined in [RULES.md](RULES.md).
+The local demo is for coursework review. This repository does not provide a container/Compose deployment or production hosting configuration; read the deployment guide's production boundary before exposing the service to a network.
 
-### Optional
+## Project documentation
 
-- Read the documentation under [`docs/`](docs/) to understand the project background and design.
-- Review the existing project structure and implementation before making changes.
-- Verify that the project can build and run successfully in your local environment.
-- Run the existing tests before starting development.
-- Configure your preferred IDE, development tools, and coding agents locally.
-- If you use AI coding tools or agents, review all generated changes before committing them.
+| Topic | English | 简体中文 |
+| --- | --- | --- |
+| Documentation index | [docs/](docs/README.md) | [文档目录](docs/README_CN.md) |
+| Requirements | [REQUIREMENTS.md](REQUIREMENTS.md) | [需求文档](docs/requirements/REQUIREMENTS_CN.md) |
+| Architecture and deployment design | [ARCHITECTURE.md](ARCHITECTURE.md) | [架构设计](docs/architecture/ARCHITECTURE_CN.md) |
+| API contract | [API.md](API.md) | [API 接口规范](docs/api/API_CN.md) |
+| Future work and exclusions | [FUTURE.md](FUTURE.md) | [未来工作](docs/future/FUTURE_CN.md) |
+| Development rules | [RULES.md](RULES.md) | [开发规范](docs/RULES_CN.md) |
+| Frontend setup and status | [frontend/README.md](frontend/README.md) | [前端说明](frontend/README_CN.md) |
+| Backend setup and status | [backend/README.md](backend/README.md) | [后端说明](backend/README_CN.md) |
+| Database bootstrap tests | [backend/tests/README.md](backend/tests/README.md) | [数据库引导测试](backend/tests/README_CN.md) |
 
-## Project Documentation
+## Development workflow
 
-- [Requirements](REQUIREMENTS.md)
-- [Architecture](ARCHITECTURE.md)
-- [API specification (v0.1 draft, identity implemented)](API.md)
-- [Future work and exclusions](FUTURE.md)
+Read [RULES.md](RULES.md) before changing the project. Work on a task branch and submit a pull request; do not modify the protected `master` or `release` branches directly. Keep local `.env` files, credentials, and tokens out of commits.
 
-## Frontend Framework
-
-The React + TypeScript frontend is available under [`frontend/`](frontend/README.md). Login, election browsing and editing, candidate and voter management, ballot interaction, and result review/publication screens are implemented. The FastAPI backend in [`backend/`](backend/README.md) implements the v0.1 API operations for identity, elections, candidates, rosters, voting, and results. A complete authenticated browser journey against seeded live data remains a separate integration check.
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-## Backend Development
-
-See [Backend setup, tests and implementation status](backend/README.md) for MySQL setup, local startup, and the unit, MySQL integration, lint, and build checks.
-
-## Development Workflow
-
-The general development workflow is:
-
-```text
-Task Branch
-    ↓
-Pull Request
-    ↓
-master
-    ↓
-Pull Request
-    ↓
-release
-    ↓
-Tag
-    ↓
-GitHub Release
-```
-
-Current frontend implementation and integration status: [FE07 progress report](docs/frontend/FE07_PROGRESS.md). The earlier [Chinese teammate handoff](frontend/HANDOFF_CN.md) is retained as a historical milestone record.
+The instructor-facing review path and startup commands are in [DEPLOYMENT.md](DEPLOYMENT.md). The application and local seed data must only be used with a disposable development database.

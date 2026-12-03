@@ -1,64 +1,34 @@
-# 选举管理与投票系统
+# 项目文档
 
-[English](../README.md) / 简体中文
+[English](README.md) / 简体中文
 
-本项目是 **COMP 3500SEF** 课程的小组项目。
+如果要运行项目，请先看本地评审部署指南。它包含数据库准备、演示账号、教师验收路径、常见故障处理和课程演示环境的边界。
 
-## 开发前准备
+## 项目主要文档
 
-### 必须
+| 主题 | English | 简体中文 |
+| --- | --- | --- |
+| 本地评审部署 | [DEPLOYMENT.md](../DEPLOYMENT.md) | [部署指南](../DEPLOYMENT_CN.md) |
+| 需求 | [REQUIREMENTS.md](../REQUIREMENTS.md) | [需求文档](requirements/REQUIREMENTS_CN.md) |
+| 架构与部署设计 | [ARCHITECTURE.md](../ARCHITECTURE.md) | [架构设计](architecture/ARCHITECTURE_CN.md) |
+| API 契约（v0.1 草案） | [API.md](../API.md) | [API 接口规范](api/API_CN.md) |
+| 未来规划与排除项 | [FUTURE.md](../FUTURE.md) | [未来工作](future/FUTURE_CN.md) |
+| 开发与 Git 规范 | [RULES.md](../RULES.md) | [开发规范](RULES_CN.md) |
 
-- 在对项目进行任何修改之前，阅读 [RULES.md](../RULES.md)。
-- 个人文件和个人配置必须严格排除在仓库之外，例如 IDE 配置、本地环境文件以及个人 Agent 配置。
-- 不得提交 Secret、凭据、API Key、Token、密码或其他敏感信息。
-- 所有修改必须遵循 [RULES.md](../RULES.md) 中定义的分支、Commit 和 Pull Request 规范。
+## 项目组件指南
 
-### 可选
+| 主题 | English | 简体中文 |
+| --- | --- | --- |
+| 前端安装、路由与状态 | [frontend/README.md](../frontend/README.md) | [前端说明](../frontend/README_CN.md) |
+| 后端安装、接口状态与测试 | [backend/README.md](../backend/README.md) | [后端说明](../backend/README_CN.md) |
+| 数据库引导回归测试 | [backend/tests/README.md](../backend/tests/README.md) | [测试说明](../backend/tests/README_CN.md) |
 
-- 阅读 [`docs/`](./) 目录中的项目文档，了解项目背景与设计。
-- 修改代码前先了解现有项目结构和实现。
-- 开发前确认项目能够在本地环境正常构建和运行。
-- 开发前运行已有测试，确认当前基线状态正常。
-- 根据个人习惯配置 IDE、开发工具和 Coding Agent。
-- 如果使用 AI 编程工具或 Agent，应在提交前人工检查其生成的所有修改。
+## 可选工程记录
 
-## 项目文档
+以下资料解释设计取舍与团队交接，教师评审无需依赖：
 
-- [需求规格](requirements/REQUIREMENTS_CN.md)
-- [架构设计](architecture/ARCHITECTURE_CN.md)
-- [API 接口规范（v0.1 草案，身份接口已实现）](api/API_CN.md)
-- [未来工作与排除项](future/FUTURE_CN.md)
+- [前端设计约束](frontend/FRONTEND_CONSTRAINTS.md)（[简体中文](frontend/FRONTEND_CONSTRAINTS_CN.md)）
+- [M7 贡献与集成记录](frontend/M7_TAKEOVER.md)（英文）
+- [设计系统样稿](design/mockups/design-system.html)（视觉参考）
 
-## 后端开发
-
-参阅 [后端启动、测试与实现范围](../backend/README_CN.md)。
-
-## 开发流程
-
-基本开发流程如下：
-
-```text
-任务分支
-   ↓
-Pull Request
-   ↓
-master
-   ↓
-Pull Request
-   ↓
-release
-   ↓
-Tag
-   ↓
-GitHub Release
-```
-
-## 前端框架
-
-React + TypeScript 前端位于 [`frontend/`](../frontend/README.md)。登录、选举列表与详情、创建和草稿编辑、候选人管理、选民名册、投票交互以及结果查看 / 发布界面均已实现。FastAPI 后端已实现身份、选举、候选人、名册、投票和结果 API。前端通过共享 API 客户端访问后端；使用已准备账户执行完整认证浏览器流程的端到端联调仍需单独验证。
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
+需求与架构文档描述系统意图与设计，应长期保留。实现情况变化时，请以中英文的前端与后端组件指南为准。

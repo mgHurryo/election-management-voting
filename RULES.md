@@ -1,6 +1,8 @@
-## Git Branching Guidelines
+# Development Rules
 
 English / [简体中文](docs/RULES_CN.md)
+
+## Git Branching Guidelines
 
 ### `master`
 
