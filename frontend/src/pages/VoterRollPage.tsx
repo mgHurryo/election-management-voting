@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Voter } from '../api/types'
 import { ErrorState, LoadingState } from '../components/AsyncState'
 import { WorkflowConfirmation } from '../components/elections/WorkflowConfirmation'
+import { useEligibleVoters } from '../hooks/useEligibleVoters'
 import { useVoterRoll } from '../hooks/useVoterRoll'
 import { isValidId } from '../shared/ids'
 import { errorMessage } from '../shared/errors'
@@ -16,12 +17,25 @@ export default function VoterRollPage() {
 
 function VoterRollContent({ id }: { id: string }) {
   const roll = useVoterRoll(id)
+  const directory = useEligibleVoters()
+  const { load: loadDirectory, loading: directoryLoading, loaded: directoryLoaded } = directory
+  const directoryError = directory.error
   const [userId, setUserId] = useState('')
   const [fieldError, setFieldError] = useState('')
   const [removing, setRemoving] = useState<Voter | null>(null)
   const confirmationTrigger = useRef<HTMLButtonElement | null>(null)
   const editable = roll.election?.status === 'DRAFT'
   const disabled = roll.pending || roll.blocked || removing !== null
+  const selectedAccount = directory.voters.some((account) => account.user_id === userId)
+    ? userId
+    : ''
+
+  useEffect(() => {
+    // The directory is independent of the paginated roster and its refreshes.
+    if (editable && !directoryLoading && !directoryLoaded && !directoryError) {
+      void loadDirectory(1)
+    }
+  }, [editable, directoryLoading, directoryLoaded, directoryError, loadDirectory])
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -74,12 +88,37 @@ function VoterRollContent({ id }: { id: string }) {
           </div>
           {editable ? (
             <form className="workflow-add" onSubmit={(event) => void add(event)} noValidate>
-              <div>
+              <div className="workflow-add-intro">
                 <h2>Add a voter</h2>
                 <p id="voter-id-help">
                   Use an existing active voter account. Each voter has one vote.
                 </p>
               </div>
+              {directoryLoaded && directory.voters.length > 0 && (
+                <label className="field">
+                  <span>Choose an account</span>
+                  <select
+                    name="voter_account"
+                    value={selectedAccount}
+                    disabled={disabled}
+                    onChange={(event) => {
+                      setUserId(event.target.value)
+                      setFieldError('')
+                    }}
+                  >
+                    <option value="">
+                      {directory.total > directory.voters.length
+                        ? `First ${directory.voters.length} of ${directory.total} accounts`
+                        : `Select from ${directory.total} active ${directory.total === 1 ? 'account' : 'accounts'}`}
+                    </option>
+                    {directory.voters.map((option) => (
+                      <option key={option.user_id} value={option.user_id}>
+                        {option.display_name} · ID {option.user_id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="field">
                 <span>Voter ID</span>
                 <input

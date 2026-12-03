@@ -12,9 +12,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const from = (location.state as { from?: string } | null)?.from || '/'
+  // An edit can precede the response. Keep any failure for that submission
+  // hidden until the user submits the updated credentials.
+  const [credentialsEdited, setCredentialsEdited] = useState(false)
+  const visibleError = credentialsEdited ? null : error
+
+  function edit(next: string, apply: (value: string) => void) {
+    apply(next)
+    setCredentialsEdited(true)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setCredentialsEdited(false)
     setSubmitting(true)
     try {
       await signIn(username, password)
@@ -63,7 +73,9 @@ export default function LoginPage() {
               name="username"
               autoComplete="username"
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              aria-invalid={visibleError ? true : undefined}
+              aria-describedby={visibleError ? 'login-error' : undefined}
+              onChange={(e) => edit(e.target.value, setUsername)}
             />
           </label>
           <label className="lfield">
@@ -73,13 +85,15 @@ export default function LoginPage() {
               type="password"
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={visibleError ? true : undefined}
+              aria-describedby={visibleError ? 'login-error' : undefined}
+              onChange={(e) => edit(e.target.value, setPassword)}
             />
           </label>
           <div className="lerr-slot">
-            {error ? (
-              <p className="lerr" role="alert">
-                {errorMessage(error)}
+            {visibleError ? (
+              <p className="lerr" id="login-error" role="alert">
+                {errorMessage(visibleError)}
               </p>
             ) : null}
           </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Role } from '../api/types'
 import { ErrorState, LoadingState } from '../components/AsyncState'
@@ -26,8 +26,14 @@ function ElectionResultsContent({ id, role }: { id: string; role: Role }) {
   const now = useNow(pageLoadedAt)
   const [confirming, setConfirming] = useState(false)
   const confirmationTrigger = useRef<HTMLButtonElement | null>(null)
+  const printTrigger = useRef<HTMLButtonElement | null>(null)
   const { election, result } = results
   const published = Boolean(result?.results_published_at)
+  // The hook sets its notice only after this page receives a successful publish response.
+  const publishedHere = published && Boolean(results.notice)
+  useEffect(() => {
+    if (publishedHere) printTrigger.current?.focus()
+  }, [publishedHere])
   // Only the server-provided winner ID can declare an elected candidate.
   const winner = result?.candidates.find((item) => item.candidate_id === result.winner_candidate_id)
   const leadingVotes =
@@ -301,7 +307,12 @@ function ElectionResultsContent({ id, role }: { id: string; role: Role }) {
             </div>
             {published ? (
               <div className="results-actions" aria-label="Published result actions">
-                <button type="button" className="quiet" onClick={() => window.print()}>
+                <button
+                  type="button"
+                  className="quiet"
+                  ref={printTrigger}
+                  onClick={() => window.print()}
+                >
                   Print results
                 </button>
               </div>
