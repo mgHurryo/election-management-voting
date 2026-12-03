@@ -1,5 +1,7 @@
 # M7 contribution, takeover and frontend integration
 
+> Historical integration record for the stacked PR snapshot described below. Its branch, dependency, and CI status is not current operational guidance. For the current local evaluation workflow, use [DEPLOYMENT.md](../../DEPLOYMENT.md).
+
 ## Contribution and ownership
 
 The original `feature/M7-result-publish` branch is part of this delivery's Git

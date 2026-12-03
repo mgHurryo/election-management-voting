@@ -4,9 +4,9 @@ English / [简体中文](docs/api/API_CN.md)
 
 > Document version: **API v0.1 draft** · Updated: **2026-12-03 (Asia/Hong_Kong)**
 > Baseline: SRS v0.1, Architecture v0.2, Git `b74cd1647a3e85796f3b1c9ae5c1cdac677c62bf`.
-> **The initial baseline below is historical.** It contained database bootstrap code but no FastAPI routes, request/response models, application entry point or API tests. The implementation update below describes the current code; see the backend setup guide for executable verification and its limits.
+> **Historical baseline (2026-10-09):** at that point, the repository contained database bootstrap code but no FastAPI routes, request/response models, application entry point, or API tests. Every operation below was planned at that baseline.
 
-> **Implementation update (2026-12-03):** All twenty API v0.1 operations are implemented and registered, along with the eligible-voter lookup and operational health probes. Election, roster mutations, voting and result publication serialize through the election-row lock (ADR-007); MySQL tests cover draft edits racing with opening, vote/close mutual exclusion and the concurrent single-ballot constraint. Results are recomputed from ballot_choices at read time and never stored as snapshots; publication stamps the server time under an exclusive lock, republishing preserves the original timestamp, and ties or zero votes publish with an undecided winner (D-06, reviewed 2026-10-20). The backend test suite and separate MySQL integration suite passed in the current setup; see [backend setup and verification scope](backend/README.md). Generated development OpenAPI describes only registered operations. ADR-009 governs bcrypt, the default 60-minute token lifetime and password policy; the older D-08 wording below is superseded for those decisions.
+> **Implementation update (2026-10-20):** All twenty operations of API v0.1 are implemented and registered, plus operational health probes. Election, roster mutations, voting and result publication serialize through the election-row lock (ADR-007); MySQL tests cover draft edits racing with opening, vote/close mutual exclusion and the concurrent single-ballot constraint. Results are recomputed from ballot_choices at read time and never stored as snapshots; publication stamps the server time under an exclusive lock, republishing preserves the original timestamp, and ties or zero votes publish with an undecided winner (D-06, reviewed 2026-10-20). See [backend setup and verification scope](backend/README.md). Generated development OpenAPI describes only registered operations. ADR-009 governs bcrypt, the default 60-minute token lifetime and password policy; the older D-08 wording below is superseded for those decisions.
 
 > **How to read this reference:** go to the operation index, then read one endpoint from top to bottom. Each endpoint repeats its authentication, parameters, complete request/response examples, field tables, errors and rules. Shared conventions are summarized once and repeated where needed, so no schema-dictionary lookup is required. This revision reorganizes the existing contract; it does not change API behavior.
 
@@ -19,11 +19,11 @@ English / [简体中文](docs/api/API_CN.md)
 - [Future Work](FUTURE.md): deferred capabilities and permanent exclusions.
 - [Database schema](backend/database/init/01_init_schema.py): check fields, lengths and constraints against the committed baseline above, not uncommitted local code; do not run bootstrap scripts for documentation.
 
-The SRS controls scope; database reservations do not enable features. This document remains a v0.1 draft contract, while its routes and response behavior are implemented in the backend. Section 8 identifies decisions and deferred capabilities that still constrain the product. Maintain both languages together; business changes require SRS/architecture/acceptance updates first.
+The SRS controls scope; database reservations do not enable features. This v0.1 contract began as an API design proposal. The backend now registers all listed operations plus an eligible-voter lookup. Check exact request/response behavior against the current backend guide, generated OpenAPI, and tests; this draft does not certify deployment readiness. Section 8 identifies remaining review decisions. Maintain both languages together; business changes require SRS/architecture/acceptance updates first.
 
-v1 supports only **one position per election, one selection, one vote per person, forced anonymity and highest vote count wins**.
+v1 supports only **one position per election, one selection, one vote per person, and forced anonymity**. A unique highest vote count produces a winner; tied top counts and zero votes publish without a winner. Re-voting and automated tie-breaks are not provided.
 
-No account administration `/users`, registration, refresh tokens, audit queries, exports, email, live turnout, photo uploads, vote receipts, saved-ballot lookup/withdrawal/update/deletion, multiple rounds, multiple votes, identified voting or automated tie-break API is defined. `/users` in architecture section 8 is a reserved resource; account administration remains FW-08. Accounts are prepared through authorized seed/deployment workflows.
+No account administration, registration, refresh tokens, audit queries, exports, email, live turnout, photo uploads, vote receipts, saved-ballot lookup/withdrawal/update/deletion, multiple rounds, multiple votes, identified voting, or automated tie-break API is defined. The only `/users` operation is the ADMIN eligible-voter lookup; accounts are prepared through authorized seed/deployment workflows.
 
 <a id="common-conventions"></a>
 
@@ -2496,7 +2496,7 @@ Preventing quota races is not strict HTTP response replay. v1 has no Idempotency
 - Do not log vote bodies, JWTs, passwords or full Authorization headers, especially user_id + candidate_id or user_id + ballot_id. Proxies, APM, error tracking and audit logging follow the same rule.
 - Validation errors expose only field paths and static reasons; never echo vote input. Correlation IDs must not enter ballot storage or become identity-to-ballot indexes.
 - The architecture provides **direct identity unlinking**, not cryptographic anonymity or resistance to timestamp/insertion-order correlation. Review the gap against the stronger FR-11/NFR-2 wording; do not claim it is resolved.
-- CORS allowlists, token storage, rate limiting and deployment gates remain implementation decisions. This document changes no environment or permission.
+- The local API applies the exact `FRONTEND_ORIGIN` CORS allowlist, and frontend token storage follows Architecture ADR-009. Public login rate limiting and production deployment gates remain deployment requirements; this document changes no environment or permission.
 
 [Back to operation index](#api-index)
 
@@ -2911,7 +2911,7 @@ Preventing quota races is not strict HTTP response replay. v1 has no Idempotency
 
 ## 7. Traceability and acceptance checklist
 
-The following are **API/integration tests to run after implementation**, not tests executed for this documentation change. Static documentation checks cannot prove authorization, transactions or anonymity.
+The following is an acceptance checklist, not proof that every case has passed. Backend API tests cover implemented workflows; consult their current results separately. This documentation change did not rerun the test suites. Static documentation checks cannot prove authorization, transactions or anonymity.
 
 | Requirement | Operations / contract | Key acceptance and negative cases |
 | --- | --- | --- |
@@ -2940,16 +2940,16 @@ Additional boundaries: IDs above JavaScript safe integer but within BIGINT round
 | --- | --- | --- |
 | D-01 | String IDs, explicit timezone/UTC, second precision, extra-field rejection, page cap 100 and API text limits. | DB types/lengths come from architecture; serialization and added limits are proposals requiring frontend/backend agreement. Preserve the SRS closed interval. |
 | D-02 | USER election list = own roster + published; non-member self participation is false; all ACTIVE users read published results. | Result visibility comes from FR-14; list/self-status exceptions are draft conventions. Finer visibility remains FW-13. |
-| D-03 | Nonempty voter_ids atomically creates membership; open requires a valid candidate and active voter. | FR-01 requires eligible scope; architecture permits staged configuration. This payload composition is proposed here. Seed must provide valid account IDs; no account API. |
+| D-03 | Nonempty voter_ids atomically creates membership; open requires a valid candidate and active voter. | FR-01 requires eligible scope; architecture permits staged configuration. This payload composition is proposed here. Account creation/administration is not exposed; the ADMIN eligible-voter lookup can supply candidate IDs. |
 | D-04 | Candidate introduction required, position inherited, photo optional and HTTPS-only. | FR-03 plus nullable database column; no duplicate position column, upload or mandatory-photo policy. |
 | D-05 | ADMIN does not vote; only ACTIVE USER enters roster; DRAFT writes coordinate with open. | Architecture 10.2/ADR-007; implement and test account checks and lock coordination. |
 | D-06 (reviewed 2026-10-20) | CLOSED ADMIN preview; repeated publication preserves time; tie/zero winner=null and results publish normally (the earlier "temporarily reject" safeguard was not adopted). | FW-10 has no tie rule; architecture mentions offline/manual handling. Publication reports factual counts only, tie handling stays offline, and no winner-designation/runoff API is added. |
 | D-07 | No strict replay idempotency or multiple votes; direct unlinking is not unlinkable anonymity. | Architecture 11.5/15; confirm uncertain-outcome UX, redacted logging and threat model against FR-11/NFR-2. |
-| D-08 | Hash algorithm, JWT lifetime, token storage, seed, CORS, client timeout, rate limiting and deployment URL remain undecided. | Inherits architecture Open Issues; examples are not approved configuration; no quantitative performance gate exists. |
+| D-08 | Public CORS origins, login rate limiting, production hostnames and performance targets remain deployment-specific. | The local API reads `FRONTEND_ORIGIN`; hashing, token lifetime/storage, the demo seed and client timeout are implemented or documented. Public rate limiting and production hosting configuration are not provided. |
 
-Implementation should reuse FastAPI/Pydantic routes, validation, response models and OpenAPI generation rather than maintain a second field-definition source. This document does not provide a handwritten OpenAPI file or claim `/docs`/`/openapi.json` availability. After routes exist, export OpenAPI and verify all 20 operations, permissions, enums and sanitized errors; response models must prevent accidental ORM-field leakage.
+Implementation should reuse FastAPI/Pydantic routes, validation, response models and OpenAPI generation rather than maintain a second field-definition source. Development `/docs` and `/openapi.json` describe registered operations; production disables them. Compare the generated schema and tests to this draft before treating every proposed field rule as a final contract. Response models must prevent accidental ORM-field leakage.
 
-Only actual API/integration tests can promote this from a design draft to implemented API documentation. This change does not migrate the database, add dependencies, change SRS/architecture decisions or establish service availability.
+Route registration and API tests exist, but this document remains a design draft and does not establish production service availability. This change does not migrate the database or add dependencies.
 
 ## 9. Revision history
 
@@ -2958,3 +2958,4 @@ Only actual API/integration tests can promote this from a design draft to implem
 | 2026-10-01 | API v0.1 draft | Established bilingual contracts for 20 planned operations, with models, errors, privacy, traceability and acceptance checks; marked new decisions for review. |
 | 2026-10-01 | API v0.1 draft — reading layout | Reorganize into 20 self-contained endpoint references with local parameter/response/error tables, complete examples and clickable navigation; no route, field or business-rule changes. |
 | 2026-10-20 | API v0.1 draft — D-06 review | Tied / all-zero results now publish normally (winner=null); RESULT_NOT_DECIDED removed and section 4.20 updated together with the backend. |
+| 2026-12-03 | API v0.1 draft — status and bilingual alignment | Mark the 2026-10-09 note as historical, align the scope and D-08 with current implementation, and document the implemented no-winner behavior for ties and zero votes. |

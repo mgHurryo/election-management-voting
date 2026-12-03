@@ -1,6 +1,8 @@
-## Git 分支规范
+# 开发规范
 
 [English](../RULES.md) / 简体中文
+
+## Git 分支规范
 
 ### `master`
 - 受保护，**禁止直接 push**

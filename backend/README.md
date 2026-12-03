@@ -2,10 +2,12 @@
 
 English / [简体中文](README_CN.md)
 
-This backend implements M1 identity, M2 voter roster management, M3 election
-and candidate management, M4 ballot/participation/voting and M6/M7 result
-counting and publication from Architecture v0.2 / SRS v0.1: all twenty
-operations of API v0.1 are registered.
+This backend implements the identity, voter roster, election/candidate,
+ballot/participation/voting, and result/counting/publication workflows described
+in Architecture v0.2 and SRS v0.1. All operations in the API v0.1 draft are
+registered, with an additional eligible-voter lookup used by election creation.
+For a complete local instructor demo, see the [deployment guide](../DEPLOYMENT.md)
+([简体中文](../DEPLOYMENT_CN.md)).
 
 ## Implemented scope
 
@@ -41,7 +43,6 @@ operations of API v0.1 are registered.
 | `POST /api/v1/elections/{id}/votes` | Eligible USER; one anonymous ballot (ADR-007) | Implemented |
 | `GET /api/v1/elections/{id}/results` | ADMIN preview; USER after publication | Implemented |
 | `POST /api/v1/elections/{id}/results/publish` | ADMIN; CLOSED only, server-computed | Implemented |
-| `GET /api/v1/users/eligible-voters` | ADMIN; paginated ACTIVE USER options | Implemented |
 
 Health routes are operational additions **outside `/api/v1`**. Readiness reports
 connectivity, not schema compatibility, migrations or voting readiness. An
@@ -53,7 +54,7 @@ Prerequisites: Python 3.12+, uv and a prepared MySQL/InnoDB database. From this 
 
 ```powershell
 uv sync --locked
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Edit `.env` before running: set the application's database password, a random
@@ -95,8 +96,8 @@ uv run python database/init/02_seed_demo.py --database election_demo
 
 The confirmed name must match `DB_NAME` and end in `_demo`. The script uses the
 application's database credentials and initializes the fixture set once. Repeating
-the command preserves all existing data. See the [Part C handoff](../frontend/HANDOFF_C_CN.md#73-账号和演示数据从哪来)
-for the demo sign-in details and verification paths.
+the command preserves all existing data. See the English [deployment guide](../DEPLOYMENT.md#5-sign-in-and-review-the-workflows)
+for demo credentials and instructor review steps.
 
 ```powershell
 uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
@@ -106,8 +107,9 @@ Use `/docs` or `/openapi.json` in development. With `APP_ENV=production`, both a
 disabled. Liveness and docs can start without connecting to MySQL; readiness,
 identity, election, candidate and voter-roster APIs need the database. Stop the
 process with Ctrl+C. Do not enable SQL echo, request-body/token logging or proxy
-query logging for authentication/voting. Use TLS and deployment-level login rate
-limiting before any public deployment; rate limiting is outside this backend.
+query logging for authentication/voting.
+Use TLS and deployment-level login rate limiting before any public deployment;
+rate limiting and browser token handling are not implemented by this backend slice.
 
 ## Tests, lint and build
 
@@ -118,13 +120,12 @@ uv run pytest --cov=app --cov-report=term-missing
 uv build
 ```
 
-Fast API and service tests use SQLite, including identity, election, roster,
-voting, and results workflows. The opt-in MySQL suite verifies the eight-table
-schema, identity round trip, foreign-key rollback, election-row locking, close
-versus in-flight vote serialization, and concurrent single-ballot enforcement.
-These targeted checks do not prove anonymity against database operators or replace
-security review. A checked-in DDL snapshot verifies the eight MySQL tables/indexes
-remain identical to the original bootstrap schema at commit `1153335`.
+Fast identity integration tests use SQLite only for the `users` table; election
+and roster API tests use SQLite with the full schema. MySQL integration tests also
+exercise vote/close coordination and concurrent single-ballot submission. These
+tests do **not** establish production-scale performance or provide a security audit.
+A checked-in DDL snapshot verifies that the eight MySQL tables/indexes remain
+identical to the original bootstrap schema at commit `1153335`.
 
 For actual MySQL integration, explicitly supply an **empty, disposable** database
 whose name ends in `_test`. The fixture creates and removes only its eight tables:
@@ -136,13 +137,14 @@ uv run pytest -m mysql
 
 Without this variable, MySQL tests are skipped, not reported as verified.
 The suite includes MySQL concurrency scenarios for roster add/remove and candidate
-edits versus opening, in addition to identity, schema and foreign-key checks.
+edits versus opening, a vote racing with election close, and concurrent vote submissions,
+in addition to identity, schema and foreign-key checks.
 The backend CI provisions its own MySQL service and runs these tests in addition
 to lint, build and the full suite. No existing repository checks are disabled.
 The locked Starlette version currently emits an httpx TestClient deprecation
 warning; it is visible rather than suppressed and does not fail the tests.
 
-## Code map and implementation boundaries
+## Code map and implementation notes
 
 ```text
 app/
@@ -156,18 +158,24 @@ app/
   core/                    settings, JWT/password helpers and composition root
 ```
 
-The API also exposes `GET /api/v1/users/eligible-voters` for ADMIN election setup.
-It returns paginated IDs and display names for ACTIVE USER accounts; election
-creation revalidates the selected IDs and creates the initial roster atomically.
-The frontend's other account administration, registration, refresh-token, and
-audit-query capabilities remain outside v0.1. Database-reserved multi-vote quotas
-and non-forced anonymity modes are not enabled.
+Voting and results routes are implemented in `app/api/voting.py` and
+`app/api/results.py`. They use the same service/repository/unit-of-work layering
+as the other modules. The database transaction owns participation, anonymous
+ballot, and ballot-choice writes; result visibility and publication are checked
+server-side.
 
-All v0.1 API operations are registered. A passing mock-based frontend suite or
-backend test suite does not by itself prove a complete live browser journey; use
-seeded development data to verify that integration when making changes across both
-applications.
+Election creation may use `GET /api/v1/users/eligible-voters` (ADMIN only) to select from
+existing ACTIVE USER accounts. The response contains only each account's ID and display name,
+is paginated, and does not expose participation or ballot data. The create request still
+revalidates every selected ID and atomically creates the election and its voter roll.
 
-ADR-009 already resolves bcrypt, default token lifetime and password policy;
-API.md D-08's older wording is not a reason to invent alternatives. Other draft
-API decisions (notably D-06 tie/zero-vote publication) remain to be confirmed.
+The checked-in API tests cover the implemented workflows, while the MySQL-marked
+tests focus on database-backed locking and concurrency scenarios. SQLite-backed
+workflow tests do not establish MySQL production behavior or a security audit.
+Do not enable reserved anonymity modes or multi-vote quotas from the database
+schema in this v1 application.
+
+ADR-009 resolves bcrypt, default token lifetime, and password policy. `API.md`
+remains a design contract draft; consult the route table above and current tests
+for implementation status. The bootstrap scripts create a baseline schema, not
+a migration path for an existing database.

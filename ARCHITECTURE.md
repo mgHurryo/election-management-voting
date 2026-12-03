@@ -5,7 +5,7 @@ English / [简体中文](docs/architecture/ARCHITECTURE_CN.md)
 ---
 > Architecture version: **v0.2**
 > Requirements baseline: **SRS v0.1**
-> Last updated: 2026-09-30
+> Last updated: 2026-12-03
 > Scope: COMP3500SEF group project · Election Management and Voting System · first MVP
 >
 > This document describes the overall technical design of the project, including the **system architecture, technology stack, module boundaries, frontend/backend layering, database design, key flows, security and privacy, and testing and deployment**.
@@ -2701,6 +2701,8 @@ Whether to run full browser E2E in CI can be decided based on the execution time
 ---
 
 ## 13. Deployment
+
+For the runnable Windows local evaluation setup, including the demo seed, common failures and the public-deployment boundary, see [DEPLOYMENT.md](DEPLOYMENT.md) ([简体中文](DEPLOYMENT_CN.md)).
 
 ### 13.1 Runtime Structure
 

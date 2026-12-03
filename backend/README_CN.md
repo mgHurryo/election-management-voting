@@ -2,7 +2,9 @@
 
 [English](README.md) / 简体中文
 
-后端已实现架构 v0.2 / SRS v0.1 的 M1 身份认证、M2 选民名册管理、M3 选举/候选人管理、M4 选票/参与/投票以及 M6/M7 计票与结果发布：API v0.1 的全部 20 个操作均已注册。
+后端已实现架构 v0.2 / SRS v0.1 中的身份认证、选民名册、选举/候选人、选票/参与/投票以及计票/结果发布流程。API v0.1 草案中的所有操作均已注册，另有供创建选举使用的合资格选民查询接口。
+
+完整的教师本地演示步骤见[部署指南](../DEPLOYMENT_CN.md)（[English](../DEPLOYMENT.md)）。
 
 ## 已完成
 
@@ -33,7 +35,6 @@
 | `POST /api/v1/elections/{id}/votes` | 合资格 USER；单张匿名选票（ADR-007） | 已实现 |
 | `GET /api/v1/elections/{id}/results` | ADMIN 预览；USER 需已发布 | 已实现 |
 | `POST /api/v1/elections/{id}/results/publish` | ADMIN；仅 CLOSED，服务端复算 | 已实现 |
-| `GET /api/v1/users/eligible-voters` | ADMIN；分页列出 ACTIVE USER 选项 | 已实现 |
 
 健康检查是 `/api/v1` 之外的运维扩展。ready 只验证数据库连接，不能证明表结构、迁移或投票可用。
 数据库不可用时返回脱敏的 `503 SERVICE_UNAVAILABLE`。
@@ -44,7 +45,7 @@
 
 ```powershell
 uv sync --locked
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
@@ -72,7 +73,7 @@ uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-a
 开发环境提供 `/docs` 和 `/openapi.json`，`APP_ENV=production` 时禁用。
 没有可用 MySQL 时仍可启动并访问 live / 文档，但 ready 和身份接口需要数据库。
 Ctrl+C 停止服务。不要启用 SQL echo、请求正文 / Token 日志或代理查询参数日志。
-公开部署前还需要 TLS 和部署层登录限流；登录限流不属于本后端实现范围。
+公开部署前还需要 TLS 和部署层登录限流；本次不实现限流和前端 Token 存储。
 
 ## 测试与构建
 
@@ -83,10 +84,9 @@ uv run pytest --cov=app --cov-report=term-missing
 uv build
 ```
 
-快速 API 与 Service 测试使用 SQLite，覆盖身份、选举、名册、投票和结果流程。
-MySQL 专项测试验证八表 Schema、身份往返、外键回滚、选举行锁、正在处理的投票与关闭互斥，
-以及并发请求只能成功写入一张选票。这些针对性测试不能证明数据库运维方不可识别投票者，
-也不能替代安全审查。DDL 快照核对八张 MySQL 表及索引与框架实施前 `1153335` 提交一致。
+快速身份模块集成测试仅在 SQLite 上创建 users 表；选举和名册 API 测试使用完整 SQLite schema。
+MySQL 集成测试还覆盖投票与关闭状态协调、并发单票提交；这些测试**不代表生产规模性能验证，也不等于安全审计**。
+DDL 快照核对八张 MySQL 表及索引与框架实施前 `1153335` 提交一致。
 
 真实 MySQL 测试必须显式使用名称以 `_test` 结尾的**空的一次性数据库**；测试会创建并移除这八张表：
 
@@ -96,14 +96,26 @@ uv run pytest -m mysql
 ```
 
 未设置时 MySQL 测试明确跳过，不算验证成功。除身份、Schema 和外键验证外，测试还包括名册新增 / 删除
-与开启状态写入的并发场景，以及候选人修改与开启的并发场景。CI 使用独立 MySQL 服务执行完整测试、
+与开启状态写入的并发场景、候选人修改与开启的并发场景、投票与关闭竞态以及并发投票。CI 使用独立 MySQL 服务执行完整测试、
 lint 和构建，不关闭原有检查。当前锁定 Starlette 的 TestClient 对 httpx 发出弃用警告，
 保留该提示，不屏蔽或误报为测试失败。
 
-API v0.1 的全部操作均已注册。另有仅限 ADMIN 的 `GET /api/v1/users/eligible-voters`，
-用于新建选举时选择 ACTIVE USER；接口只返回分页后的 ID 和显示名称，创建选举时仍会重新验证
-选民 ID 并原子写入初始名册。账号管理、注册、Refresh Token 和审计查询不属于 v0.1；数据库预留的
-多票额度和非强制匿名模式也未启用。
+## 目录结构与实现说明
 
-mock 前端测试和后端测试通过，不等于完整的浏览器到实时后端联调已经通过；跨前后端变更时，
-应使用已准备的开发账户和种子数据另行验证完整流程。ADR-009 已确定的认证策略优先于 API D-08 的旧表述。
+```text
+app/
+  main.py                  应用工厂与生命周期
+  api/                     路由、HTTP 依赖、序列化和错误处理
+  schemas/                 Pydantic HTTP 契约和 ID / UTC 类型
+  services/                业务操作、Repository 和 Unit of Work 协议
+  repositories/            参数化 ORM 查询与领域快照
+  models/                  八张表的共享 Schema 与领域值
+  db/                      Engine、Session 和显式 Unit of Work
+  core/                    设置、JWT / 密码工具与依赖装配
+```
+
+投票与结果路由分别位于 `app/api/voting.py` 和 `app/api/results.py`，并使用与其他模块相同的 service / repository / unit-of-work 分层。数据库事务负责参与状态、匿名选票和选票选择的写入；结果查看权限和发布状态由服务端校验。
+
+已提交的 API 测试覆盖当前工作流；MySQL 标记测试重点验证数据库行锁和并发场景。SQLite 工作流测试不代表已验证 MySQL 生产行为，也不等于安全审计。v1 不应启用数据库结构保留但应用尚未采用的非强制匿名或多票额度模式。
+
+ADR-009 已确定 bcrypt、Token 默认有效期和密码规则。`API.md` 仍是设计契约草案；接口实现状态以本文路由表和当前测试为准。数据库 bootstrap 仅创建基线 Schema，不提供迁移已有数据库的能力。

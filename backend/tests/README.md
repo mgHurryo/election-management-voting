@@ -1,5 +1,7 @@
 # Database bootstrap regression tests
 
+English / [简体中文](README_CN.md)
+
 Run these commands from the repository root with Python 3.12 or 3.14:
 
 ```sh

@@ -8,9 +8,8 @@ The database name must match DB_NAME, end in _demo, and be configured with
 APP_ENV=development or APP_ENV=test. After a successful run, later runs leave
 the existing contents intact.
 
-The six seeded elections map one-to-one onto the manual acceptance steps in
-``frontend/HANDOFF_C_CN.md`` section 7.4, so every state the roster page and the
-results page can show has real data behind it.
+The six seeded elections map onto the instructor review steps in
+``../DEPLOYMENT.md`` section 5, so the roster and results screens have real data.
 """
 
 from __future__ import annotations
@@ -334,7 +333,7 @@ def report(seeded: list[tuple[str, int, int, int, Scenario]]) -> None:
         return
 
     print("")
-    print("Demo accounts (sign-in details are in frontend/HANDOFF_C_CN.md):")
+    print("Demo accounts (sign-in details: ../DEPLOYMENT.md, section 5):")
     print(f"  ADMIN  {ADMIN_USERNAME}")
     print(
         f"  USER   {VOTER_USERNAME_PREFIX}01 through {VOTER_USERNAME_PREFIX}{len(VOTER_NAMES):02d}"
