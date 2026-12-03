@@ -54,7 +54,7 @@ def create_app(*, settings: Settings | None = None, engine: Engine | None = None
     app = FastAPI(
         title="Election Management and Voting API",
         version="0.1.0",
-        description="Identity, voter roster, election and candidate management API.",
+        description=("Identity, election, candidate, voter roster, voting and results API."),
         lifespan=lifespan,
         redirect_slashes=False,
         docs_url="/docs" if settings.app_env != "production" else None,

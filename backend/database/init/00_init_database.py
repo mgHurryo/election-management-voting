@@ -12,6 +12,9 @@ def main() -> None:
         isolation_level="AUTOCOMMIT",
         pool_pre_ping=True,
     )
+    # exec_driver_sql uses PyMySQL's ``%s`` parameter style, so literal percent
+    # signs in a validated MySQL host pattern must be doubled for interpolation.
+    db_user_host = settings.db_user_host.replace("%", "%%")
 
     with engine.connect() as conn:
         conn.exec_driver_sql(
@@ -24,7 +27,7 @@ def main() -> None:
 
         conn.exec_driver_sql(
             f"""
-            CREATE USER IF NOT EXISTS '{settings.db_user}'@'{settings.db_user_host}'
+            CREATE USER IF NOT EXISTS '{settings.db_user}'@'{db_user_host}'
             IDENTIFIED BY %s
             """,
             (settings.db_password,),
@@ -34,7 +37,7 @@ def main() -> None:
             f"""
             GRANT SELECT, INSERT, UPDATE, DELETE
             ON `{settings.db_name}`.*
-            TO '{settings.db_user}'@'{settings.db_user_host}'
+            TO '{settings.db_user}'@'{db_user_host}'
             """
         )
 

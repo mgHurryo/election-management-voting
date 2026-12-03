@@ -86,6 +86,7 @@ def test_cors_is_explicit(client):
 
 def test_openapi_documents_only_implemented_operations(client):
     schema = client.get("/openapi.json").json()
+    assert "voting and results" in schema["info"]["description"]
     assert set(schema["paths"]) == {
         "/api/v1/auth/login",
         "/api/v1/auth/me",

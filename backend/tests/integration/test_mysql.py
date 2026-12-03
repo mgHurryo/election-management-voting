@@ -1,8 +1,12 @@
 """Opt-in checks against an EMPTY disposable MySQL database, never a demo database."""
 
+import importlib
 import os
+import secrets
+import uuid
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from threading import Event
 
 import pytest
@@ -62,6 +66,83 @@ def mysql_engine():
         # Only our eight tables in the checked, previously empty test database.
         Base.metadata.drop_all(engine)
         engine.dispose()
+
+
+def test_mysql_bootstrap_preserves_wildcard_account_host(monkeypatch):
+    admin_value = os.environ.get("TEST_MYSQL_ADMIN_URL")
+    app_value = os.environ.get("TEST_MYSQL_URL")
+    if not admin_value or not app_value:
+        pytest.skip(
+            "TEST_MYSQL_ADMIN_URL and TEST_MYSQL_URL are required for bootstrap integration"
+        )
+
+    admin_url = make_url(admin_value)
+    app_url = make_url(app_value)
+    if (
+        admin_url.drivername != "mysql+pymysql"
+        or app_url.drivername != "mysql+pymysql"
+        or not app_url.database
+        or not app_url.database.endswith("_test")
+        or not admin_url.username
+        or admin_url.password is None
+    ):
+        pytest.fail(
+            "MySQL bootstrap integration requires credentials and a dedicated *_test database"
+        )
+    if (
+        admin_url.host not in {"127.0.0.1", "localhost", "::1"}
+        or admin_url.host != app_url.host
+        or (admin_url.port or 3306) != (app_url.port or 3306)
+        or admin_url.database != app_url.database
+    ):
+        pytest.fail("Admin and application URLs must target the same loopback *_test database")
+
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "database" / "init"))
+    bootstrap = importlib.import_module("00_init_database")
+    config = importlib.import_module("env_config")
+    account = f"bootstrap_test_{uuid.uuid4().hex[:12]}"
+    settings = config.DatabaseSettings(
+        host=admin_url.host,
+        port=admin_url.port or 3306,
+        admin_user=admin_url.username,
+        admin_password=admin_url.password,
+        db_name=app_url.database,
+        db_user=account,
+        db_password=secrets.token_urlsafe(32),
+        db_user_host="%",
+        db_charset="utf8mb4",
+    )
+    monkeypatch.setattr(bootstrap, "load_settings", lambda: settings)
+    admin_engine = create_engine(
+        admin_url,
+        hide_parameters=True,
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": 5},
+    )
+    try:
+        bootstrap.main()
+        with admin_engine.connect() as connection:
+            account_count = connection.exec_driver_sql(
+                "SELECT COUNT(*) FROM mysql.user WHERE User = %s AND Host = %s",
+                (account, "%"),
+            ).scalar_one()
+            privileges = connection.exec_driver_sql(
+                """
+                SELECT Select_priv, Insert_priv, Update_priv, Delete_priv
+                FROM mysql.db
+                WHERE User = %s AND Host = %s AND Db = %s
+                """,
+                (account, "%", app_url.database),
+            ).one()
+
+        assert account_count == 1
+        assert all(value == "Y" for value in privileges)
+    finally:
+        try:
+            with admin_engine.connect() as connection:
+                connection.exec_driver_sql("DROP USER IF EXISTS %s@%s", (account, "%"))
+        finally:
+            admin_engine.dispose()
 
 
 def test_mysql_schema_matches_all_eight_tables(mysql_engine):

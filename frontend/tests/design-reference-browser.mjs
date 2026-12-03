@@ -4,12 +4,17 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({
+  headless: true,
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+})
 try {
   const page = await browser.newPage()
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort())
   await page.route('https://fonts.gstatic.com/**', (route) => route.abort())
-  const reference = pathToFileURL(resolve('../docs/design/mockups/design-system.html')).href
+  const reference =
+    process.env.DESIGN_REFERENCE_URL ??
+    pathToFileURL(resolve('../docs/design/mockups/design-system.html')).href
   const output = resolve('test-results/design-reference')
   await mkdir(output, { recursive: true })
   for (const width of [1280, 768, 390, 320]) {

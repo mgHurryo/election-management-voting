@@ -2,11 +2,11 @@
 
 English / [简体中文](docs/api/API_CN.md)
 
-> Document version: **API v0.1 draft** · Updated: **2026-10-09 (Asia/Hong_Kong)**
+> Document version: **API v0.1 draft** · Updated: **2026-12-03 (Asia/Hong_Kong)**
 > Baseline: SRS v0.1, Architecture v0.2, Git `b74cd1647a3e85796f3b1c9ae5c1cdac677c62bf`.
-> **A design contract awaiting review and implementation, not verified documentation of a running service.** The baseline contains database bootstrap code but no FastAPI routes, request/response models, application entry point or API tests. At that historical baseline, every operation below was planned.
+> **The initial baseline below is historical.** It contained database bootstrap code but no FastAPI routes, request/response models, application entry point or API tests. The implementation update below describes the current code; see the backend setup guide for executable verification and its limits.
 
-> **Implementation update (2026-10-20):** All twenty operations of API v0.1 are implemented and registered, plus operational health probes. Election, roster mutations, voting and result publication serialize through the election-row lock (ADR-007); MySQL tests cover draft edits racing with opening, vote/close mutual exclusion and the concurrent single-ballot constraint. Results are recomputed from ballot_choices at read time and never stored as snapshots; publication stamps the server time under an exclusive lock, republishing preserves the original timestamp, and ties or zero votes publish with an undecided winner (D-06, reviewed 2026-10-20). See [backend setup and verification scope](backend/README.md). Generated development OpenAPI describes only registered operations. ADR-009 governs bcrypt, the default 60-minute token lifetime and password policy; the older D-08 wording below is superseded for those decisions.
+> **Implementation update (2026-12-03):** All twenty API v0.1 operations are implemented and registered, along with the eligible-voter lookup and operational health probes. Election, roster mutations, voting and result publication serialize through the election-row lock (ADR-007); MySQL tests cover draft edits racing with opening, vote/close mutual exclusion and the concurrent single-ballot constraint. Results are recomputed from ballot_choices at read time and never stored as snapshots; publication stamps the server time under an exclusive lock, republishing preserves the original timestamp, and ties or zero votes publish with an undecided winner (D-06, reviewed 2026-10-20). The backend test suite and separate MySQL integration suite passed in the current setup; see [backend setup and verification scope](backend/README.md). Generated development OpenAPI describes only registered operations. ADR-009 governs bcrypt, the default 60-minute token lifetime and password policy; the older D-08 wording below is superseded for those decisions.
 
 > **How to read this reference:** go to the operation index, then read one endpoint from top to bottom. Each endpoint repeats its authentication, parameters, complete request/response examples, field tables, errors and rules. Shared conventions are summarized once and repeated where needed, so no schema-dictionary lookup is required. This revision reorganizes the existing contract; it does not change API behavior.
 
@@ -19,7 +19,7 @@ English / [简体中文](docs/api/API_CN.md)
 - [Future Work](FUTURE.md): deferred capabilities and permanent exclusions.
 - [Database schema](backend/database/init/01_init_schema.py): check fields, lengths and constraints against the committed baseline above, not uncommitted local code; do not run bootstrap scripts for documentation.
 
-The SRS controls scope; database reservations do not enable features. Serialization, pagination, payload composition and error handling introduced here are **API design proposals**, not existing implementation or previously approved meeting decisions. Section 8 identifies key review items. Maintain both languages together; business changes require SRS/architecture/acceptance updates first.
+The SRS controls scope; database reservations do not enable features. This document remains a v0.1 draft contract, while its routes and response behavior are implemented in the backend. Section 8 identifies decisions and deferred capabilities that still constrain the product. Maintain both languages together; business changes require SRS/architecture/acceptance updates first.
 
 v1 supports only **one position per election, one selection, one vote per person, forced anonymity and highest vote count wins**.
 

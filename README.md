@@ -31,7 +31,7 @@ This is a group project developed for the **COMP 3500SEF** course.
 
 ## Frontend Framework
 
-The React + TypeScript frontend is available under [`frontend/`](frontend/README.md). Login, election list, creation, draft editing and election detail with read-only candidate profiles are implemented using the shared auth/API layer; other business routes remain placeholders. The election list still requires live backend integration when its endpoint is available; no complete voting workflow is implemented.
+The React + TypeScript frontend is available under [`frontend/`](frontend/README.md). Login, election browsing and editing, candidate and voter management, ballot interaction, and result review/publication screens are implemented. The FastAPI backend in [`backend/`](backend/README.md) implements the v0.1 API operations for identity, elections, candidates, rosters, voting, and results. A complete authenticated browser journey against seeded live data remains a separate integration check.
 
 ```bash
 cd frontend
@@ -41,7 +41,7 @@ npm run dev
 
 ## Backend Development
 
-See [Backend setup, tests and implementation status](backend/README.md).
+See [Backend setup, tests and implementation status](backend/README.md) for MySQL setup, local startup, and the unit, MySQL integration, lint, and build checks.
 
 ## Development Workflow
 
@@ -63,4 +63,4 @@ Tag
 GitHub Release
 ```
 
-Frontend integration notes for teammates: [Chinese handoff](frontend/HANDOFF_CN.md).
+Current frontend implementation and integration status: [FE07 progress report](docs/frontend/FE07_PROGRESS.md). The earlier [Chinese teammate handoff](frontend/HANDOFF_CN.md) is retained as a historical milestone record.

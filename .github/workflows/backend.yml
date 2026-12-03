@@ -32,6 +32,7 @@ jobs:
         working-directory: backend
     env:
       TEST_MYSQL_URL: mysql+pymysql://election_test_app:ci-only-test-password@127.0.0.1:3306/election_test?charset=utf8mb4
+      TEST_MYSQL_ADMIN_URL: mysql+pymysql://root:ci-only-root-password@127.0.0.1:3306/election_test?charset=utf8mb4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

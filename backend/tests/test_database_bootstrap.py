@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -200,6 +201,20 @@ class BootstrapTests(unittest.TestCase):
             output.getvalue(),
             "Database ready: test_election\nApplication database user ready: test_app@localhost\n",
         )
+
+    def test_database_bootstrap_escapes_wildcard_account_host(self):
+        settings = replace(self.settings, db_user_host="%")
+        engine = MagicMock()
+        connection = engine.connect.return_value.__enter__.return_value
+        with (
+            patch.object(database, "load_settings", return_value=settings),
+            patch.object(database, "create_engine", return_value=engine),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            database.main()
+        calls = connection.exec_driver_sql.call_args_list
+        for call in calls[1:]:
+            self.assertIn("'test_app'@'%%'", " ".join(call.args[0].split()))
 
     def test_schema_bootstrap_uses_same_loader_and_disposes_engine(self):
         engine = MagicMock()

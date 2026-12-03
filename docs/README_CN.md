@@ -55,7 +55,7 @@ GitHub Release
 
 ## 前端框架
 
-React + TypeScript 前端位于 [`frontend/`](../frontend/README.md)。登录、选举列表与详情、创建和草稿编辑、候选人管理，以及详情页内的候选人选择、复核和确认界面已实现。选民名册与结果页面仍为占位；由于后端尚未提供 ballot 和 vote submission 路由，真实投票提交链路尚不可用，完整后端联调也未验证。
+React + TypeScript 前端位于 [`frontend/`](../frontend/README.md)。登录、选举列表与详情、创建和草稿编辑、候选人管理、选民名册、投票交互以及结果查看 / 发布界面均已实现。FastAPI 后端已实现身份、选举、候选人、名册、投票和结果 API。前端通过共享 API 客户端访问后端；使用已准备账户执行完整认证浏览器流程的端到端联调仍需单独验证。
 
 ```bash
 cd frontend

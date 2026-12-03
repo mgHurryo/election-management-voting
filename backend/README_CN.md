@@ -33,6 +33,7 @@
 | `POST /api/v1/elections/{id}/votes` | 合资格 USER；单张匿名选票（ADR-007） | 已实现 |
 | `GET /api/v1/elections/{id}/results` | ADMIN 预览；USER 需已发布 | 已实现 |
 | `POST /api/v1/elections/{id}/results/publish` | ADMIN；仅 CLOSED，服务端复算 | 已实现 |
+| `GET /api/v1/users/eligible-voters` | ADMIN；分页列出 ACTIVE USER 选项 | 已实现 |
 
 健康检查是 `/api/v1` 之外的运维扩展。ready 只验证数据库连接，不能证明表结构、迁移或投票可用。
 数据库不可用时返回脱敏的 `503 SERVICE_UNAVAILABLE`。
@@ -71,7 +72,7 @@ uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-a
 开发环境提供 `/docs` 和 `/openapi.json`，`APP_ENV=production` 时禁用。
 没有可用 MySQL 时仍可启动并访问 live / 文档，但 ready 和身份接口需要数据库。
 Ctrl+C 停止服务。不要启用 SQL echo、请求正文 / Token 日志或代理查询参数日志。
-公开部署前还需要 TLS 和部署层登录限流；本次不实现限流和前端 Token 存储。
+公开部署前还需要 TLS 和部署层登录限流；登录限流不属于本后端实现范围。
 
 ## 测试与构建
 
@@ -82,9 +83,10 @@ uv run pytest --cov=app --cov-report=term-missing
 uv build
 ```
 
-快速身份模块集成测试仅在 SQLite 上创建 users 表；选举和名册 API 测试使用完整 SQLite schema。
-MySQL 专项测试验证选举/名册行锁行为；这些测试**不能替代投票并发和匿名存储验证**。
-DDL 快照核对八张 MySQL 表及索引与框架实施前 `1153335` 提交一致。
+快速 API 与 Service 测试使用 SQLite，覆盖身份、选举、名册、投票和结果流程。
+MySQL 专项测试验证八表 Schema、身份往返、外键回滚、选举行锁、正在处理的投票与关闭互斥，
+以及并发请求只能成功写入一张选票。这些针对性测试不能证明数据库运维方不可识别投票者，
+也不能替代安全审查。DDL 快照核对八张 MySQL 表及索引与框架实施前 `1153335` 提交一致。
 
 真实 MySQL 测试必须显式使用名称以 `_test` 结尾的**空的一次性数据库**；测试会创建并移除这八张表：
 
@@ -98,11 +100,10 @@ uv run pytest -m mysql
 lint 和构建，不关闭原有检查。当前锁定 Starlette 的 TestClient 对 httpx 发出弃用警告，
 保留该提示，不屏蔽或误报为测试失败。
 
-## 后续开发顺序
+API v0.1 的全部操作均已注册。另有仅限 ADMIN 的 `GET /api/v1/users/eligible-voters`，
+用于新建选举时选择 ACTIVE USER；接口只返回分页后的 ID 和显示名称，创建选举时仍会重新验证
+选民 ID 并原子写入初始名册。账号管理、注册、Refresh Token 和审计查询不属于 v0.1；数据库预留的
+多票额度和非强制匿名模式也未启用。
 
-1. 选票与参与状态：选举行锁、资格 / 时间 / 额度校验、匿名选票与参与记录原子提交。
-2. 结果：CLOSED 计票、公布权限；平票和零票处理需先确认 API D-06。
-
-每个模块先补 schemas / service / repository 与测试，再接入 `app/api/router.py`，
-不要为了补齐文档目录就发布占位接口。目录职责见英文说明中的 Code map。
-数据库保留的多票和非强制匿名模式不属于 v1。ADR-009 已确定的认证策略优先于 API D-08 的旧表述。
+mock 前端测试和后端测试通过，不等于完整的浏览器到实时后端联调已经通过；跨前后端变更时，
+应使用已准备的开发账户和种子数据另行验证完整流程。ADR-009 已确定的认证策略优先于 API D-08 的旧表述。
